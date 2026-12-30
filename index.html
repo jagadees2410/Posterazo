@@ -45,11 +45,9 @@ a{color:#141210}a:hover{color:#B4500C}
 #od-qty{min-width:36px;text-align:center;font-weight:700;font-size:18px}
 #od-close{position:absolute;top:16px;right:16px;z-index:1}
 #od-msg{width:100%;box-sizing:border-box;height:124px;resize:none;border:1px solid #D5CABC;border-radius:12px;padding:12px;background:#fff;color:#141210;font:400 16px/1.4 Inter,sans-serif}
-#od-send{display:block;width:100%;box-sizing:border-box;text-align:center;text-decoration:none;background:#141210;color:#F6F1EA;padding:17px 20px;border-radius:999px;font-weight:700;font-size:16px}
-#od-share{width:100%;min-height:52px;padding:14px 20px;border:1.5px solid #141210;border-radius:999px;background:transparent;color:#141210;font:700 16px Inter,sans-serif;cursor:pointer;margin-top:-8px}
-#od-img.od-card{width:100%;aspect-ratio:auto;object-fit:contain;-webkit-touch-callout:default}
+#od-send{display:block;border:0;cursor:pointer;font-family:inherit;width:100%;box-sizing:border-box;text-align:center;text-decoration:none;background:#141210;color:#F6F1EA;padding:17px 20px;border-radius:999px;font-weight:700;font-size:16px}
 #od-note{margin:0;font-size:14px;line-height:1.45;color:#3D3833}
-@media (max-width:640px){#od{padding:18px}.od-grid{grid-template-columns:1fr;gap:16px}#od-img{width:84px}#od-msg{height:92px}.od-form{gap:14px}#od h2{font-size:20px}}
+@media (max-width:640px){#od{padding:18px}.od-grid{grid-template-columns:1fr;gap:16px}#od-img{width:130px}.od-form{gap:14px}#od h2{font-size:20px}}
 </style>
 </head>
 <body>
@@ -187,7 +185,7 @@ a{color:#141210}a:hover{color:#B4500C}
 <div style="display: flex; flex-direction: column; gap: 28px">
 <h2 style="margin: 0; font-family: Unbounded, sans-serif; font-weight: 800; font-size: 44px">Ordering takes a minute</h2>
 <div style="display: flex; gap: 18px"><span style="font-family: Unbounded, sans-serif; font-weight: 800; font-size: 28px; color: #F08A3C; min-width: 44px">01</span><div><div style="font-weight: 600; font-size: 18px">Pick your posters</div><div style="color: #CFC6BB; font-size: 15px; line-height: 1.5">Tap a design, then choose A4, A3 or polaroid and how many.</div></div></div>
-<div style="display: flex; gap: 18px"><span style="font-family: Unbounded, sans-serif; font-weight: 800; font-size: 28px; color: #F08A3C; min-width: 44px">02</span><div><div style="font-weight: 600; font-size: 18px">DM us on Instagram</div><div style="color: #CFC6BB; font-size: 15px; line-height: 1.5">Your order is copied for you. Paste it in our chat and add your address. Want a custom poster? Send your photo or idea too.</div></div></div>
+<div style="display: flex; gap: 18px"><span style="font-family: Unbounded, sans-serif; font-weight: 800; font-size: 28px; color: #F08A3C; min-width: 44px">02</span><div><div style="font-weight: 600; font-size: 18px">DM us on Instagram</div><div style="color: #CFC6BB; font-size: 15px; line-height: 1.5">Tap Send to share the poster picture and size with @posterazo, then add your address. Want a custom poster? Send your photo or idea too.</div></div></div>
 <div style="display: flex; gap: 18px"><span style="font-family: Unbounded, sans-serif; font-weight: 800; font-size: 28px; color: #F08A3C; min-width: 44px">03</span><div><div style="font-weight: 600; font-size: 18px">Stick it up</div><div style="color: #CFC6BB; font-size: 15px; line-height: 1.5">We print, pack and ship. Delivery: [YOUR DELIVERY DETAILS].</div></div></div>
 </div>
 <div style="display: flex; flex-direction: column; align-items: center; gap: 18px">
@@ -213,10 +211,9 @@ a{color:#141210}a:hover{color:#B4500C}
 <div><div class="od-label">Size</div><div id="od-sizes" role="group" aria-label="Size"></div></div>
 <div class="od-row"><span class="od-label" style="margin:0">Quantity</span><div class="od-qty"><button type="button" id="od-minus" aria-label="Fewer">−</button><span id="od-qty" aria-live="polite"></span><button type="button" id="od-plus" aria-label="More">+</button></div></div>
 <div class="od-row"><span class="od-label" style="margin:0">Total</span><strong id="od-total" aria-live="polite"></strong></div>
-<textarea id="od-msg" readonly aria-label="Your order message"></textarea>
-<a id="od-send" href="https://instagram.com/posterazo" target="_blank" rel="noopener">Copy order &amp; open Instagram</a>
-<button type="button" id="od-share">Send with poster image</button>
+<button type="button" id="od-send">Send order on Instagram</button>
 <p id="od-note" role="status"></p>
+<textarea id="od-msg" readonly hidden aria-label="Your order message"></textarea>
 </div>
 </div>
 </dialog>
@@ -239,8 +236,10 @@ const SIZES=[{n:'A4',price:99},{n:'A3',price:149},{n:'Polaroid',price:null}],MAX
 const $=id=>document.getElementById(id),od=$('od');
 // ig.me opens the chat directly but only in the phone app; computers get the profile page.
 const phone=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-$('od-send').href=phone?'https://ig.me/m/posterazo':'https://www.instagram.com/posterazo/';
-const NOTE=phone?'Instagram opens our chat. Paste the order there and send it.':'Instagram opens our page. Click Message, paste the order and send it.';
+const DM=phone?'https://ig.me/m/posterazo':'https://www.instagram.com/posterazo/';
+// Some browsers, such as the one inside Instagram, cannot share a picture file.
+const canShare=phone&&!!navigator.share&&!!navigator.canShare&&navigator.canShare({files:[new File(['x'],'a.jpg',{type:'image/jpeg'})]});
+const NOTE=canShare?'Sends the poster picture with your size on it. Choose <b>Instagram</b>, pick <b>@posterazo</b> and send.':phone?'Your order is copied and our chat opens. Just <b>paste</b> and send.':'The poster picture is copied and Instagram opens. Click <b>Message</b>, <b>paste</b> (Ctrl+V) and send.';
 let sel=null,size=SIZES[0],qty=1;
 function draw(){
  const total=size.price===null?null:size.price*qty;
@@ -249,12 +248,10 @@ function draw(){
  $('od-total').textContent=total===null?'We\'ll confirm in chat':'₹'+total;
  const code=sel.src.split('/').pop().replace(/\.[^.]+$/,'').toUpperCase();
  $('od-msg').value=`Hi Posterazo! I'd like to order:\nPoster: ${sel.t} (${code})\nSize: ${size.n}\nQuantity: ${qty}\n${total===null?'':'Total: ₹'+total+'\n'}Image: ${new URL(sel.src,location.href).href}`;
- $('od-note').textContent=NOTE;
- showPoster();
+ $('od-note').innerHTML=NOTE;$('od-msg').hidden=true;
  card=makeCard(sel,code,`${size.n}  ·  Qty ${qty}  ·  ${total===null?'Price in chat':'₹'+total}`);
  card.catch(()=>{});
 }
-function showPoster(){$('od-share').after($('od-note'));$('od-img').classList.remove('od-card');$('od-img').src=sel.src;$('od-img').alt=sel.t+' poster';}
 // One picture: the poster with the order printed under it, because Instagram can drop text shared next to an image.
 let card=null;
 async function makeCard(p,code,line){
@@ -274,7 +271,7 @@ async function makeCard(p,code,line){
 $('grid').addEventListener('click',e=>{
  const c=e.target.closest('[data-src]');if(!c)return;
  sel=items.find(i=>i.src===c.dataset.src);size=SIZES[0];qty=1;
- $('od-title').textContent=sel.t;
+ $('od-img').src=sel.src;$('od-img').alt=sel.t+' poster';$('od-title').textContent=sel.t;
  draw();od.showModal();od.scrollTop=0;
 });
 $('od-sizes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;size=SIZES.find(s=>s.n===b.dataset.n);draw();$('od-sizes').querySelector('[aria-pressed=true]').focus();});
@@ -282,35 +279,32 @@ $('od-minus').addEventListener('click',()=>{qty=Math.max(1,qty-1);draw();});
 $('od-plus').addEventListener('click',()=>{qty=Math.min(MAXQ,qty+1);draw();});
 $('od-close').addEventListener('click',()=>od.close());
 od.addEventListener('click',e=>{if(e.target!==od)return;const r=od.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)od.close();});
-$('od-send').addEventListener('click',e=>{
- // Copy synchronously, before Instagram takes focus away from this page.
- const m=$('od-msg');m.focus();m.select();m.setSelectionRange(0,m.value.length);
+const say=t=>{$('od-note').innerHTML=t;$('od-note').scrollIntoView({block:'nearest'});};
+const link=`<a href="${DM}" target="_blank" rel="noopener">open our Instagram</a>`;
+function copyText(){
+ const m=$('od-msg');m.hidden=false;m.focus();m.select();m.setSelectionRange(0,m.value.length);
  let ok=false;try{ok=document.execCommand('copy');}catch(_){}
- if(ok){$('od-note').textContent='Order copied. '+NOTE;$('od-note').scrollIntoView({block:'nearest'});}
- else{e.preventDefault();$('od-note').innerHTML=`Couldn't copy automatically. Copy the text above, then <a href="${$('od-send').href}" target="_blank" rel="noopener">open Instagram</a> and paste it.`;}
-});
-$('od-share').addEventListener('click',async()=>{
- const mine=card,say=t=>{$('od-note').innerHTML=t;$('od-note').scrollIntoView({block:'nearest'});};
- const link=`<a href="${$('od-send').href}" target="_blank" rel="noopener">open Instagram</a>`;
- let file;
- try{file=await mine;}catch(_){say('Couldn\'t make the picture. Please use “Copy order &amp; open Instagram” instead.');return;}
- if(mine!==card||!od.open)return;
- if(phone&&navigator.canShare&&navigator.canShare({files:[file]})){
-  say('Choose Instagram, then pick <b>@posterazo</b> and send.');
-  try{await navigator.share({files:[file]});return;}catch(e){if(e.name==='AbortError')return;}
-  if(mine!==card||!od.open)return;
+ m.hidden=ok;return ok;
+}
+function manual(){$('od-msg').hidden=false;say(`Please copy the order below, then ${link}, paste it and send.`);}
+async function toPng(file){
+ const b=await createImageBitmap(file),c=document.createElement('canvas');c.width=b.width;c.height=b.height;c.getContext('2d').drawImage(b,0,0);
+ return new Promise((ok,no)=>c.toBlob(x=>x?ok(x):no(new Error('no image')),'image/png'));
+}
+$('od-send').addEventListener('click',async()=>{
+ const mine=card,same=()=>mine===card&&od.open;
+ if(canShare){
+  try{const file=await mine;if(same())await navigator.share({files:[file]});}
+  catch(e){if(e.name!=='AbortError'&&same())manual();}
+  return;
  }
- const url=URL.createObjectURL(file);
- if(phone){
-  // Browsers without a share menu, such as the one inside Instagram: show the picture to save.
-  $('od-title').before($('od-note'));$('od-img').classList.add('od-card');$('od-img').src=url;$('od-img').alt='Your order picture';
-  say(`Press and hold the picture above to save it, then ${link} and send it to us.`);
-  $('od-img').onload=()=>{od.scrollTop=0;$('od-img').onload=null;};
- }else{
-  const a=document.createElement('a');a.href=url;a.download=file.name;a.click();
-  say(`Picture downloaded. Now ${link}, click Message and attach it.`);
- }
- setTimeout(()=>URL.revokeObjectURL(url),600000);
+ if(phone){if(copyText())location.href=DM;else manual();return;}
+ try{
+  await navigator.clipboard.write([new ClipboardItem({'image/png':mine.then(toPng)})]);
+  if(!same())return;
+  say(`Picture copied. In Instagram click <b>Message</b>, <b>paste</b> (Ctrl+V) and send. Didn't open? ${link}`);
+  window.open(DM,'_blank','noopener');
+ }catch(_){if(same())manual();}
 });
 </script>
 </body>
